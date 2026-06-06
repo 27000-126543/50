@@ -59,11 +59,26 @@ export default function OrderCreate() {
   const [selectedServiceType, setSelectedServiceType] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
 
+  const normalizeElderly = (item: any): Elderly => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at,
+    emergencyContact: item.emergencyContact ?? {
+      name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+      phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+      relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+    },
+    interests: item.interests ?? item.interest_tags ?? [],
+    servicePackages: item.servicePackages ?? item.service_packages ?? []
+  })
+
   const fetchElderly = async () => {
     try {
       setLoading(true)
       const data = await api.elderly.list()
-      setElderlyList(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setElderlyList(rawList.map(normalizeElderly))
     } catch (e: any) {
       message.error(e.message || '加载老人列表失败')
     } finally {

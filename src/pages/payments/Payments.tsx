@@ -38,15 +38,17 @@ import { api } from '../../api'
 
 const { RangePicker } = DatePicker
 
-const statusMap: Record<PaymentRecord['status'], { text: string; color: string }> = {
+const statusMap: Record<string, { text: string; color: string }> = {
   pending: { text: '待缴费', color: 'orange' },
+  unpaid: { text: '待缴费', color: 'orange' },
   paid: { text: '已缴费', color: 'green' },
   overdue: { text: '已欠费', color: 'red' },
   cancelled: { text: '已取消', color: 'default' }
 }
 
-const typeMap: Record<PaymentRecord['type'], { text: string; color: string }> = {
+const typeMap: Record<string, { text: string; color: string }> = {
   package: { text: '月度套餐', color: 'blue' },
+  monthly: { text: '月度套餐', color: 'blue' },
   service: { text: '单次服务', color: 'purple' },
   fine: { text: '罚款', color: 'red' },
   refund: { text: '退款', color: 'cyan' }
@@ -83,14 +85,33 @@ export default function Payments() {
   const isFamily = currentUser?.role === 'family'
   const canManage = currentUser?.role === 'admin' || currentUser?.role === 'supervisor'
 
+  const normalizePayment = (item: any): PaymentRecord => ({
+    ...item,
+    elderlyName: item.elderlyName ?? item.elderly_name,
+    serviceType: item.serviceType ?? item.service_type,
+    dueDate: item.dueDate ?? item.due_date,
+    paidDate: item.paidDate ?? item.paid_at,
+    overdueDays: item.overdueDays ?? item.overdue_days,
+    elderlyId: item.elderlyId ?? item.elderly_id,
+    familyUserId: item.familyUserId ?? item.family_user_id
+  })
+
+  const normalizeElderly = (item: any) => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at
+  })
+
   const fetchPayments = async () => {
     try {
       setLoading(true)
       const params: any = {}
       if (statusFilter) params.status = statusFilter
-      if (elderlyName) params.elderlyName = elderlyName
+      if (elderlyName) params.elderly_name = elderlyName
       const data = await api.payments.list(params)
-      setPayments(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setPayments(rawList.map(normalizePayment))
     } catch (e: any) {
       message.error(e.message || '加载账单列表失败')
     } finally {
@@ -101,7 +122,8 @@ export default function Payments() {
   const fetchElderly = async () => {
     try {
       const data = await api.elderly.list()
-      setElderlyList(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setElderlyList(rawList.map(normalizeElderly))
     } catch (e: any) {
       message.error(e.message || '加载老人列表失败')
     }
@@ -299,20 +321,22 @@ export default function Payments() {
       dataIndex: 'type',
       key: 'type',
       width: 100,
-      render: (type: PaymentRecord['type']) => (
-        <Tag color={typeMap[type].color}>{typeMap[type].text}</Tag>
-      )
+      render: (type: any) => {
+        const info = typeMap[type] || { text: type || '未知', color: 'default' }
+        return <Tag color={info.color}>{info.text}</Tag>
+      }
     },
     {
       title: '缴费状态',
       dataIndex: 'status',
       key: 'status',
       width: 120,
-      render: (status: PaymentRecord['status'], record: PaymentRecord & { computedOverdueDays: number }) => {
+      render: (status: any, record: any) => {
         const isOverdue30 = record.computedOverdueDays > 30 && status !== 'paid' && status !== 'cancelled'
+        const statusInfo = statusMap[status] || { text: status || '未知', color: 'default' }
         return (
           <Space direction="vertical" size={4}>
-            <Tag color={statusMap[status].color}>{statusMap[status].text}</Tag>
+            <Tag color={statusInfo.color}>{statusInfo.text}</Tag>
             {isOverdue30 && (
               <Tag color="red" icon={<WarningOutlined />}>
                 已暂停服务
@@ -541,8 +565,8 @@ export default function Payments() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">账单类型：</span>
-                <Tag color={typeMap[currentPayment.type].color}>
-                  {typeMap[currentPayment.type].text}
+                <Tag color={(typeMap[currentPayment.type] || { color: 'default' }).color}>
+                  {(typeMap[currentPayment.type] || { text: currentPayment.type }).text}
                 </Tag>
               </div>
               <div className="flex justify-between">

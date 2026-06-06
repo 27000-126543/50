@@ -83,10 +83,25 @@ export default function ElderlyRegister() {
     }
   }, [editId])
 
+  const normalizeElderly = (item: any): Elderly => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at,
+    emergencyContact: item.emergencyContact ?? {
+      name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+      phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+      relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+    },
+    interests: item.interests ?? item.interest_tags ?? [],
+    servicePackages: item.servicePackages ?? item.service_packages ?? []
+  })
+
   const loadElderlyDetail = async (id: string) => {
     setLoading(true)
     try {
-      const data: any = await api.elderly.get(id)
+      const rawData: any = await api.elderly.get(id)
+      const data = normalizeElderly(rawData)
       setEditingElderly(data)
       form.setFieldsValue({
         ...data,
@@ -128,8 +143,8 @@ export default function ElderlyRegister() {
     setEvaluating(true)
     try {
       const result: any = await api.elderly.evaluate(evaluateData)
-      const score = result?.score ?? result?.healthScore ?? 100
-      const careLevel = result?.careLevel || 'independent'
+      const score = result?.score ?? result?.healthScore ?? result?.health_score ?? 100
+      const careLevel = result?.careLevel ?? result?.care_level ?? 'independent'
       setHealthAssessment({
         score,
         careLevel,

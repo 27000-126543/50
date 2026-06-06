@@ -80,6 +80,32 @@ export default function ActivityList() {
   const canManage = ['admin', 'supervisor', 'social_worker'].includes(currentUser?.role || '')
   const isFamily = currentUser?.role === 'family'
 
+  const normalizeActivity = (item: any): Activity => ({
+    ...item,
+    startTime: item.startTime ?? item.start_time,
+    endTime: item.endTime ?? item.end_time,
+    maxParticipants: item.maxParticipants ?? item.max_participants,
+    organizerId: item.organizerId ?? item.organizer_id,
+    organizerName: item.organizerName ?? item.organizer_name,
+    pointsReward: item.pointsReward ?? item.points_reward,
+    participants: item.participants ?? item.activity_signups ?? [],
+    checkedIn: item.checkedIn ?? item.checked_in ?? []
+  })
+
+  const normalizeElderly = (item: any): Elderly => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at,
+    emergencyContact: item.emergencyContact ?? {
+      name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+      phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+      relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+    },
+    interests: item.interests ?? item.interest_tags ?? [],
+    servicePackages: item.servicePackages ?? item.service_packages ?? []
+  })
+
   const fetchActivities = async () => {
     try {
       setLoading(true)
@@ -88,7 +114,8 @@ export default function ActivityList() {
       if (statusFilter) params.status = statusFilter
       if (searchText) params.search = searchText
       const data = await api.activities.list(params)
-      setActivities(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setActivities(rawList.map(normalizeActivity))
     } catch (e: any) {
       message.error(e.message || '加载活动列表失败')
     } finally {
@@ -99,7 +126,8 @@ export default function ActivityList() {
   const fetchElderly = async () => {
     try {
       const data = await api.elderly.list()
-      setElderlyList(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setElderlyList(rawList.map(normalizeElderly))
     } catch (e: any) {
       message.error(e.message || '加载老人列表失败')
     }
@@ -133,7 +161,8 @@ export default function ActivityList() {
   const fetchRecommendations = async (elderlyId: string) => {
     try {
       const data = await api.activities.recommend(elderlyId)
-      setRecommendedActivities(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setRecommendedActivities(rawList.map(normalizeActivity))
     } catch (e: any) {
       setRecommendedActivities([])
     }

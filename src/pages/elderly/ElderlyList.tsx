@@ -26,15 +26,30 @@ export default function ElderlyList() {
   const [buildingFilter, setBuildingFilter] = useState<string | undefined>()
   const [careLevelFilter, setCareLevelFilter] = useState<string | undefined>()
 
+  const normalizeElderly = (item: any): Elderly => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at,
+    emergencyContact: item.emergencyContact ?? {
+      name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+      phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+      relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+    },
+    interests: item.interests ?? item.interest_tags ?? [],
+    servicePackages: item.servicePackages ?? item.service_packages ?? []
+  })
+
   const loadElderly = async () => {
     setLoading(true)
     try {
       const params: Record<string, any> = {}
       if (nameFilter) params.name = nameFilter
       if (buildingFilter) params.building = buildingFilter
-      if (careLevelFilter) params.careLevel = careLevelFilter
+      if (careLevelFilter) params.care_level = careLevelFilter
       const data: any = await api.elderly.list(params)
-      const list = Array.isArray(data) ? data : (data?.data || [])
+      const rawList = Array.isArray(data) ? data : (data?.data || [])
+      const list = rawList.map(normalizeElderly)
       setElderlyList(list)
     } catch (error) {
       console.error('加载老人列表失败:', error)

@@ -55,6 +55,25 @@ export default function GiftShop() {
 
   const isFamily = currentUser?.role === 'family'
 
+  const normalizeGift = (item: any): Gift => ({
+    ...item,
+    pointsCost: item.pointsCost ?? item.points_cost ?? item.price ?? 0
+  })
+
+  const normalizeElderly = (item: any): Elderly => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at,
+    emergencyContact: item.emergencyContact ?? {
+      name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+      phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+      relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+    },
+    interests: item.interests ?? item.interest_tags ?? [],
+    servicePackages: item.servicePackages ?? item.service_packages ?? []
+  })
+
   useEffect(() => {
     loadGifts()
     loadElderly()
@@ -64,8 +83,8 @@ export default function GiftShop() {
     setLoading(true)
     try {
       const data: any = await api.gifts.list()
-      const list = Array.isArray(data) ? data : (data?.data || [])
-      setGifts(list)
+      const rawList = Array.isArray(data) ? data : (data?.data || [])
+      setGifts(rawList.map(normalizeGift))
     } catch (error) {
       console.error('加载礼品列表失败:', error)
       message.error('加载礼品列表失败')
@@ -77,10 +96,11 @@ export default function GiftShop() {
   const loadElderly = async () => {
     try {
       const data: any = await api.elderly.list()
-      const list = Array.isArray(data) ? data : (data?.data || [])
-      setElderlyList(list)
-      if (list.length > 0 && !selectedElderlyId) {
-        setSelectedElderlyId(list[0].id)
+      const rawList = Array.isArray(data) ? data : (data?.data || [])
+      const normalizedList = rawList.map(normalizeElderly)
+      setElderlyList(normalizedList)
+      if (normalizedList.length > 0 && !selectedElderlyId) {
+        setSelectedElderlyId(normalizedList[0].id)
       }
     } catch (error) {
       console.error('加载老人列表失败:', error)

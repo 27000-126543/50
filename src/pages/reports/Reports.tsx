@@ -101,16 +101,37 @@ export default function Reports() {
   const [monthlyTrendData, setMonthlyTrendData] = useState<MonthlyTrendItem[]>([])
   const [orderList, setOrderList] = useState<OrderItem[]>([])
 
+  const normalizeOverview = (item: any): OverviewStats => ({
+    ...item,
+    totalServices: item.totalServices ?? item.total_services,
+    completionRate: item.completionRate ?? item.completion_rate,
+    totalRevenue: item.totalRevenue ?? item.total_revenue,
+    avgRating: item.avgRating ?? item.avg_rating,
+    activityParticipants: item.activityParticipants ?? item.activity_participants,
+    emergencyResponseRate: item.emergencyResponseRate ?? item.emergency_response_rate
+  })
+
+  const normalizeOrder = (item: any): OrderItem => ({
+    ...item,
+    elderlyName: item.elderlyName ?? item.elderly_name,
+    caregiverName: item.caregiverName ?? item.caregiver_name,
+    serviceType: item.serviceType ?? item.service_type,
+    scheduledTime: item.scheduledTime ?? item.scheduled_time,
+    actualStartTime: item.actualStartTime ?? item.actual_start_time,
+    actualEndTime: item.actualEndTime ?? item.actual_end_time,
+    createTime: item.createTime ?? item.created_at
+  })
+
   const fetchReportsData = async () => {
     setLoading(true)
     try {
       const params: any = {}
       if (dateRange && dateRange[0] && dateRange[1]) {
-        params.startDate = dateRange[0].format('YYYY-MM-DD')
-        params.endDate = dateRange[1].format('YYYY-MM-DD')
+        params.start_date = dateRange[0].format('YYYY-MM-DD')
+        params.end_date = dateRange[1].format('YYYY-MM-DD')
       }
       if (areaFilter) params.area = areaFilter
-      if (serviceTypes.length > 0) params.serviceTypes = serviceTypes.join(',')
+      if (serviceTypes.length > 0) params.service_types = serviceTypes.join(',')
 
       const [overview, serviceStats, buildingHealth, monthlyTrend, ordersRes] = await Promise.all([
         api.reports.overview(params),
@@ -120,11 +141,12 @@ export default function Reports() {
         api.orders.list(params)
       ])
 
-      setOverviewStats(overview || {})
+      setOverviewStats(overview ? normalizeOverview(overview) : {})
       setServiceTypeStats(Array.isArray(serviceStats) ? serviceStats : (serviceStats?.data || []))
       setBuildingHealthData(Array.isArray(buildingHealth) ? buildingHealth : (buildingHealth?.data || []))
       setMonthlyTrendData(Array.isArray(monthlyTrend) ? monthlyTrend : (monthlyTrend?.data || []))
-      setOrderList(Array.isArray(ordersRes) ? ordersRes : (ordersRes?.data || []))
+      const rawOrders = Array.isArray(ordersRes) ? ordersRes : (ordersRes?.data || [])
+      setOrderList(rawOrders.map(normalizeOrder))
     } catch (error: any) {
       message.error(error.message || '加载报表数据失败')
       console.error('加载报表数据失败:', error)
@@ -272,12 +294,12 @@ export default function Reports() {
     try {
       const params: any = {}
       if (dateRange && dateRange[0] && dateRange[1]) {
-        params.startDate = dateRange[0].format('YYYY-MM-DD')
-        params.endDate = dateRange[1].format('YYYY-MM-DD')
+        params.start_date = dateRange[0].format('YYYY-MM-DD')
+        params.end_date = dateRange[1].format('YYYY-MM-DD')
       }
       if (areaFilter) params.area = areaFilter
-      if (serviceTypes.length > 0) params.serviceTypes = serviceTypes.join(',')
-      if (elderlySearch) params.elderlyName = elderlySearch
+      if (serviceTypes.length > 0) params.service_types = serviceTypes.join(',')
+      if (elderlySearch) params.elderly_name = elderlySearch
 
       const blob: Blob = await api.reports.exportOrders(params)
       const filename = `护理工单明细_${dayjs().format('YYYYMMDD')}.csv`

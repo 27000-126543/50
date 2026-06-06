@@ -58,11 +58,37 @@ export default function ElderlyDetail() {
     }
   }, [id])
 
+  const normalizeElderly = (item: any): Elderly => ({
+    ...item,
+    careLevel: item.careLevel ?? item.care_level,
+    healthScore: item.healthScore ?? item.health_score,
+    createTime: item.createTime ?? item.created_at,
+    emergencyContact: item.emergencyContact ?? {
+      name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+      phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+      relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+    },
+    interests: item.interests ?? item.interest_tags ?? [],
+    servicePackages: item.servicePackages ?? item.service_packages ?? []
+  })
+
+  const normalizeHealthData = (data: any): HealthData => ({
+    ...data,
+    elderlyId: data.elderlyId ?? data.elderly_id,
+    elderlyName: data.elderlyName ?? data.elderly_name,
+    heartRate: data.heartRate ?? data.heart_rate,
+    bloodPressureSystolic: data.bloodPressureSystolic ?? data.blood_pressure_systolic ?? data.systolic,
+    bloodPressureDiastolic: data.bloodPressureDiastolic ?? data.blood_pressure_diastolic ?? data.diastolic,
+    bloodOxygen: data.bloodOxygen ?? data.blood_oxygen,
+    isAbnormal: data.isAbnormal ?? data.is_abnormal,
+    timestamp: data.timestamp ?? data.created_at
+  })
+
   const loadElderlyDetail = async (elderlyId: string) => {
     setLoading(true)
     try {
       const data: any = await api.elderly.get(elderlyId)
-      setElderly(data)
+      setElderly(normalizeElderly(data))
     } catch (error) {
       console.error('加载老人详情失败:', error)
       message.error('加载老人信息失败')
@@ -77,6 +103,7 @@ export default function ElderlyDetail() {
       const data: any = await api.health.data({ elderly_id: elderlyId })
       const list = Array.isArray(data) ? data : (data?.data || [])
       const sorted = list
+        .map(normalizeHealthData)
         .sort((a: HealthData, b: HealthData) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
         .slice(-20)
       setHealthData(sorted)
@@ -90,7 +117,7 @@ export default function ElderlyDetail() {
   const loadLatestHealth = async (elderlyId: string) => {
     try {
       const data: any = await api.health.latest(elderlyId)
-      setLatestHealth(data)
+      setLatestHealth(data ? normalizeHealthData(data) : null)
     } catch (error) {
       console.error('加载最新健康数据失败:', error)
     }

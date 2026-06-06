@@ -3,6 +3,87 @@ import { persist } from 'zustand/middleware'
 import { User, Elderly, Caregiver, ServiceOrder, Activity, HealthData, EmergencyCall, PaymentRecord, Gift } from '../types'
 import { api, setAuthToken } from '../api'
 
+const normalizeElderly = (item: any): Elderly => ({
+  ...item,
+  careLevel: item.careLevel ?? item.care_level,
+  healthScore: item.healthScore ?? item.health_score,
+  createTime: item.createTime ?? item.created_at,
+  emergencyContact: item.emergencyContact ?? {
+    name: item.emergency_contact_name ?? item.emergencyContact?.name ?? '',
+    phone: item.emergency_contact_phone ?? item.emergencyContact?.phone ?? '',
+    relation: item.emergency_contact_relation ?? item.emergencyContact?.relation ?? ''
+  },
+  interests: item.interests ?? item.interest_tags ?? [],
+  servicePackages: item.servicePackages ?? item.service_packages ?? []
+})
+
+const normalizeCaregiver = (item: any): Caregiver => ({
+  ...item,
+  completedOrders: item.completedOrders ?? item.completed_orders ?? item.rating_count ?? 0
+})
+
+const normalizeOrder = (item: any): ServiceOrder => ({
+  ...item,
+  elderlyId: item.elderlyId ?? item.elderly_id,
+  elderlyName: item.elderlyName ?? item.elderly_name,
+  caregiverId: item.caregiverId ?? item.caregiver_id,
+  caregiverName: item.caregiverName ?? item.caregiver_name,
+  serviceType: item.serviceType ?? item.service_type,
+  scheduledTime: item.scheduledTime ?? item.scheduled_time,
+  actualStartTime: item.actualStartTime ?? item.actual_start_time,
+  actualEndTime: item.actualEndTime ?? item.actual_end_time ?? item.completed_at,
+  createTime: item.createTime ?? item.created_at
+})
+
+const normalizeActivity = (item: any): Activity => ({
+  ...item,
+  startTime: item.startTime ?? item.start_time,
+  endTime: item.endTime ?? item.end_time,
+  maxParticipants: item.maxParticipants ?? item.max_participants,
+  organizerId: item.organizerId ?? item.organizer_id,
+  organizerName: item.organizerName ?? item.organizer_name,
+  pointsReward: item.pointsReward ?? item.points_reward,
+  participants: item.participants ?? item.activity_signups ?? [],
+  checkedIn: item.checkedIn ?? item.checked_in ?? []
+})
+
+const normalizeHealthData = (data: any): HealthData => ({
+  ...data,
+  elderlyId: data.elderlyId ?? data.elderly_id,
+  elderlyName: data.elderlyName ?? data.elderly_name,
+  heartRate: data.heartRate ?? data.heart_rate,
+  bloodPressureSystolic: data.bloodPressureSystolic ?? data.blood_pressure_systolic ?? data.systolic,
+  bloodPressureDiastolic: data.bloodPressureDiastolic ?? data.blood_pressure_diastolic ?? data.diastolic,
+  bloodOxygen: data.bloodOxygen ?? data.blood_oxygen,
+  isAbnormal: data.isAbnormal ?? data.is_abnormal,
+  timestamp: data.timestamp ?? data.created_at
+})
+
+const normalizeEmergencyCall = (item: any): EmergencyCall => ({
+  ...item,
+  elderlyId: item.elderlyId ?? item.elderly_id,
+  elderlyName: item.elderlyName ?? item.elderly_name,
+  caregiverId: item.caregiverId ?? item.caregiver_id,
+  caregiverName: item.caregiverName ?? item.caregiver_name,
+  createTime: item.createTime ?? item.created_at,
+  responseTime: item.responseTime ?? item.response_time,
+  resolveTime: item.resolveTime ?? item.resolved_at
+})
+
+const normalizePayment = (item: any): PaymentRecord => ({
+  ...item,
+  elderlyId: item.elderlyId ?? item.elderly_id,
+  elderlyName: item.elderlyName ?? item.elderly_name,
+  serviceType: item.serviceType ?? item.service_type,
+  dueDate: item.dueDate ?? item.due_date,
+  paidDate: item.paidDate ?? item.paid_at
+})
+
+const normalizeGift = (item: any): Gift => ({
+  ...item,
+  pointsCost: item.pointsCost ?? item.points_cost
+})
+
 interface Store {
   currentUser: User | null
   users: User[]
@@ -90,8 +171,8 @@ export const useStore = create<Store>()(
       loadElderly: async () => {
         try {
           const data: any = await api.elderly.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ elderlyList: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ elderlyList: rawList.map(normalizeElderly) })
         } catch (error) {
           console.error('加载老人列表失败:', error)
         }
@@ -100,7 +181,7 @@ export const useStore = create<Store>()(
       addElderly: async (elderly) => {
         try {
           const newElderly: any = await api.elderly.create(elderly)
-          set(state => ({ elderlyList: [...state.elderlyList, newElderly] }))
+          set(state => ({ elderlyList: [...state.elderlyList, normalizeElderly(newElderly)] }))
         } catch (error) {
           console.error('添加老人失败:', error)
           throw error
@@ -111,7 +192,7 @@ export const useStore = create<Store>()(
         try {
           const updated: any = await api.elderly.update(id, data)
           set(state => ({
-            elderlyList: state.elderlyList.map(e => e.id === id ? { ...e, ...updated } : e)
+            elderlyList: state.elderlyList.map(e => e.id === id ? normalizeElderly({ ...e, ...updated }) : e)
           }))
         } catch (error) {
           console.error('更新老人信息失败:', error)
@@ -122,8 +203,8 @@ export const useStore = create<Store>()(
       loadCaregivers: async () => {
         try {
           const data: any = await api.caregivers.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ caregivers: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ caregivers: rawList.map(normalizeCaregiver) })
         } catch (error) {
           console.error('加载护工列表失败:', error)
         }
@@ -132,8 +213,8 @@ export const useStore = create<Store>()(
       loadOrders: async () => {
         try {
           const data: any = await api.orders.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ orders: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ orders: rawList.map(normalizeOrder) })
         } catch (error) {
           console.error('加载订单列表失败:', error)
         }
@@ -142,7 +223,7 @@ export const useStore = create<Store>()(
       addOrder: async (order) => {
         try {
           const newOrder: any = await api.orders.create(order)
-          set(state => ({ orders: [...state.orders, newOrder] }))
+          set(state => ({ orders: [...state.orders, normalizeOrder(newOrder)] }))
         } catch (error) {
           console.error('创建订单失败:', error)
           throw error
@@ -153,7 +234,7 @@ export const useStore = create<Store>()(
         try {
           const updated: any = await api.orders.update(id, data)
           set(state => ({
-            orders: state.orders.map(o => o.id === id ? { ...o, ...updated } : o)
+            orders: state.orders.map(o => o.id === id ? normalizeOrder({ ...o, ...updated }) : o)
           }))
         } catch (error) {
           console.error('更新订单失败:', error)
@@ -168,7 +249,7 @@ export const useStore = create<Store>()(
           set(state => ({
             orders: state.orders.map(o => 
               o.id === orderId 
-                ? { ...o, status: 'assigned', caregiverId, caregiverName: caregiver?.name }
+                ? normalizeOrder({ ...o, status: 'assigned', caregiverId, caregiverName: caregiver?.name })
                 : o
             )
           }))
@@ -181,8 +262,8 @@ export const useStore = create<Store>()(
       loadActivities: async () => {
         try {
           const data: any = await api.activities.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ activities: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ activities: rawList.map(normalizeActivity) })
         } catch (error) {
           console.error('加载活动列表失败:', error)
         }
@@ -191,7 +272,7 @@ export const useStore = create<Store>()(
       addActivity: async (activity) => {
         try {
           const newActivity: any = await api.activities.create(activity)
-          set(state => ({ activities: [...state.activities, newActivity] }))
+          set(state => ({ activities: [...state.activities, normalizeActivity(newActivity)] }))
         } catch (error) {
           console.error('创建活动失败:', error)
           throw error
@@ -202,7 +283,7 @@ export const useStore = create<Store>()(
         try {
           const updated: any = await api.activities.update(id, data)
           set(state => ({
-            activities: state.activities.map(a => a.id === id ? { ...a, ...updated } : a)
+            activities: state.activities.map(a => a.id === id ? normalizeActivity({ ...a, ...updated }) : a)
           }))
         } catch (error) {
           console.error('更新活动失败:', error)
@@ -216,7 +297,7 @@ export const useStore = create<Store>()(
           set(state => ({
             activities: state.activities.map(a => 
               a.id === activityId && !a.participants.includes(elderlyId)
-                ? { ...a, participants: [...a.participants, elderlyId] }
+                ? normalizeActivity({ ...a, participants: [...a.participants, elderlyId] })
                 : a
             )
           }))
@@ -235,7 +316,7 @@ export const useStore = create<Store>()(
             set({
               activities: state.activities.map(a => 
                 a.id === activityId && !a.checkedIn.includes(elderlyId)
-                  ? { ...a, checkedIn: [...a.checkedIn, elderlyId] }
+                  ? normalizeActivity({ ...a, checkedIn: [...a.checkedIn, elderlyId] })
                   : a
               )
             })
@@ -249,8 +330,8 @@ export const useStore = create<Store>()(
       loadEmergencyCalls: async () => {
         try {
           const data: any = await api.emergency.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ emergencyCalls: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ emergencyCalls: rawList.map(normalizeEmergencyCall) })
         } catch (error) {
           console.error('加载紧急呼叫列表失败:', error)
         }
@@ -259,7 +340,7 @@ export const useStore = create<Store>()(
       addEmergencyCall: async (call) => {
         try {
           const newCall: any = await api.emergency.create(call)
-          set(state => ({ emergencyCalls: [...state.emergencyCalls, newCall] }))
+          set(state => ({ emergencyCalls: [...state.emergencyCalls, normalizeEmergencyCall(newCall)] }))
         } catch (error) {
           console.error('创建紧急呼叫失败:', error)
           throw error
@@ -269,7 +350,7 @@ export const useStore = create<Store>()(
       updateEmergencyCall: async (id, data) => {
         try {
           set(state => ({
-            emergencyCalls: state.emergencyCalls.map(c => c.id === id ? { ...c, ...data } : c)
+            emergencyCalls: state.emergencyCalls.map(c => c.id === id ? normalizeEmergencyCall({ ...c, ...data }) : c)
           }))
         } catch (error) {
           console.error('更新紧急呼叫失败:', error)
@@ -280,8 +361,8 @@ export const useStore = create<Store>()(
       loadPayments: async () => {
         try {
           const data: any = await api.payments.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ payments: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ payments: rawList.map(normalizePayment) })
         } catch (error) {
           console.error('加载支付记录失败:', error)
         }
@@ -290,7 +371,7 @@ export const useStore = create<Store>()(
       addPayment: async (payment) => {
         try {
           const newPayment: any = await api.payments.create(payment)
-          set(state => ({ payments: [...state.payments, newPayment] }))
+          set(state => ({ payments: [...state.payments, normalizePayment(newPayment)] }))
         } catch (error) {
           console.error('创建支付记录失败:', error)
           throw error
@@ -303,7 +384,7 @@ export const useStore = create<Store>()(
           set(state => ({
             payments: state.payments.map(p =>
               p.id === paymentId
-                ? { ...p, status: 'paid', paidDate: new Date().toISOString().split('T')[0] }
+                ? normalizePayment({ ...p, status: 'paid', paidDate: new Date().toISOString().split('T')[0] })
                 : p
             )
           }))
@@ -316,8 +397,8 @@ export const useStore = create<Store>()(
       loadHealthData: async () => {
         try {
           const data: any = await api.health.data()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ healthData: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ healthData: rawList.map(normalizeHealthData) })
         } catch (error) {
           console.error('加载健康数据失败:', error)
         }
@@ -325,7 +406,7 @@ export const useStore = create<Store>()(
 
       addHealthData: async (data) => {
         try {
-          const newData: any = data as any
+          const newData: any = normalizeHealthData(data as any)
           set(state => ({ healthData: [...state.healthData, newData] }))
         } catch (error) {
           console.error('添加健康数据失败:', error)
@@ -336,8 +417,8 @@ export const useStore = create<Store>()(
       loadGifts: async () => {
         try {
           const data: any = await api.gifts.list()
-          const list = Array.isArray(data) ? data : (data?.data || [])
-          set({ gifts: list })
+          const rawList = Array.isArray(data) ? data : (data?.data || [])
+          set({ gifts: rawList.map(normalizeGift) })
         } catch (error) {
           console.error('加载礼品列表失败:', error)
         }
@@ -347,7 +428,7 @@ export const useStore = create<Store>()(
         try {
           const updated: any = await api.gifts.update(id, data)
           set(state => ({
-            gifts: state.gifts.map(g => g.id === id ? { ...g, ...updated } : g)
+            gifts: state.gifts.map(g => g.id === id ? normalizeGift({ ...g, ...updated }) : g)
           }))
         } catch (error) {
           console.error('更新礼品失败:', error)
@@ -362,10 +443,10 @@ export const useStore = create<Store>()(
           const gift = state.gifts.find(g => g.id === giftId)
           set({
             gifts: state.gifts.map(g =>
-              g.id === giftId ? { ...g, stock: g.stock - 1 } : g
+              g.id === giftId ? normalizeGift({ ...g, stock: g.stock - 1 }) : g
             ),
             elderlyList: state.elderlyList.map(e =>
-              e.id === elderlyId && gift ? { ...e, points: e.points - gift.pointsCost } : e
+              e.id === elderlyId && gift ? normalizeElderly({ ...e, points: e.points - gift.pointsCost }) : e
             )
           })
           return true

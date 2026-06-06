@@ -29,7 +29,8 @@ router.get('/overview', (req, res) => {
   if (end_date) { orderSql += ' AND created_at <= ?'; orderParams.push(end_date) }
   const totalOrders = queryOne(orderSql, orderParams).cnt
 
-  const completedOrders = queryOne(orderSql.replace('COUNT(*)', 'COUNT(CASE WHEN status = "completed" THEN 1 END)'), orderParams)['COUNT(CASE WHEN status = "completed" THEN 1 END)']
+  const completedOrdersRow = queryOne(orderSql.replace('COUNT(*) as cnt', "COUNT(CASE WHEN status = 'completed' THEN 1 END) as completedCnt"), orderParams)
+  const completedOrders = completedOrdersRow ? (completedOrdersRow.completedCnt || 0) : 0
 
   let paySql = 'SELECT SUM(amount) as total FROM payments WHERE status = ?'
   const payParams = ['paid']
@@ -43,7 +44,7 @@ router.get('/overview', (req, res) => {
     total_elderly: totalElderly,
     total_caregivers: totalCaregivers,
     caregiver_attendance_rate: totalCaregivers > 0 ? Math.round(onDutyCaregivers / totalCaregivers * 100) / 100 : 0,
-    total_orders,
+    total_orders: totalOrders,
     completed_orders: completedOrders || 0,
     completion_rate: totalOrders > 0 ? Math.round((completedOrders || 0) / totalOrders * 10000) / 100 : 0,
     total_revenue: totalRevenue,

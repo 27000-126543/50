@@ -56,6 +56,11 @@ export default function CaregiverList() {
   const [createForm] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
 
+  const normalizeCaregiver = (item: any): Caregiver => ({
+    ...item,
+    completedOrders: item.completedOrders ?? item.completed_orders ?? item.rating_count ?? 0
+  })
+
   const loadCaregivers = async () => {
     setLoading(true)
     try {
@@ -64,7 +69,8 @@ export default function CaregiverList() {
       if (skillFilter) params.skill = skillFilter
       if (areaFilter) params.area = areaFilter
       const data: any = await api.caregivers.list(params)
-      const list = Array.isArray(data) ? data : (data?.data || [])
+      const rawList = Array.isArray(data) ? data : (data?.data || [])
+      const list = rawList.map(normalizeCaregiver)
       setCaregivers(list)
     } catch (error) {
       console.error('加载护工列表失败:', error)

@@ -60,15 +60,34 @@ export default function OrderList() {
   const [completeForm] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
 
+  const normalizeOrder = (item: any): ServiceOrder => ({
+    ...item,
+    elderlyId: item.elderlyId ?? item.elderly_id,
+    elderlyName: item.elderlyName ?? item.elderly_name,
+    caregiverId: item.caregiverId ?? item.caregiver_id,
+    caregiverName: item.caregiverName ?? item.caregiver_name,
+    serviceType: item.serviceType ?? item.service_type,
+    scheduledTime: item.scheduledTime ?? item.scheduled_time,
+    actualStartTime: item.actualStartTime ?? item.actual_start_time,
+    actualEndTime: item.actualEndTime ?? item.actual_end_time ?? item.completed_at,
+    createTime: item.createTime ?? item.created_at
+  })
+
+  const normalizeCaregiver = (item: any): Caregiver => ({
+    ...item,
+    completedOrders: item.completedOrders ?? item.completed_orders ?? item.rating_count ?? 0
+  })
+
   const fetchOrders = async () => {
     try {
       setLoading(true)
       const params: any = {}
       if (statusFilter) params.status = statusFilter
-      if (serviceTypeFilter) params.serviceType = serviceTypeFilter
-      if (elderlyName) params.elderlyName = elderlyName
+      if (serviceTypeFilter) params.service_type = serviceTypeFilter
+      if (elderlyName) params.elderly_name = elderlyName
       const data = await api.orders.list(params)
       let result = Array.isArray(data) ? data : (data as any)?.data || []
+      result = result.map(normalizeOrder)
       if (currentUser?.role === 'caregiver') {
         result = result.filter((o: ServiceOrder) => o.caregiverId === currentUser.id)
       }
@@ -87,7 +106,8 @@ export default function OrderList() {
   const fetchRecommendCaregivers = async (orderId: string) => {
     try {
       const data = await api.orders.recommendCaregivers(orderId)
-      setRecommendedCaregivers(Array.isArray(data) ? data : (data as any)?.data || [])
+      const rawList = Array.isArray(data) ? data : (data as any)?.data || []
+      setRecommendedCaregivers(rawList.map(normalizeCaregiver))
     } catch (e: any) {
       message.error(e.message || '获取推荐护工失败')
     }

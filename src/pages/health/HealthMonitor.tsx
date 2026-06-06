@@ -112,7 +112,7 @@ export default function HealthMonitor() {
         const healthList = Array.isArray(healthRes) ? healthRes : (healthRes?.data || [])
         const alertsList = Array.isArray(alertsRes) ? alertsRes : (alertsRes?.data || [])
         healthList.forEach((d: any) => addHealthData(normalizeHealthData(d)))
-        setPendingAlerts(alertsList)
+        setPendingAlerts(alertsList.map((a: any) => normalizeAlert(a)))
       } catch (error: any) {
         console.error('加载健康数据失败:', error)
       } finally {
@@ -132,7 +132,7 @@ export default function HealthMonitor() {
 
     const handleHealthAlert = (alert: any) => {
       const normalized = normalizeAlert(alert)
-      setPendingAlerts(prev => [alert, ...prev])
+      setPendingAlerts(prev => [normalized, ...prev])
       notifyApi.error({
         message: '⚠️ 健康异常预警',
         description: (

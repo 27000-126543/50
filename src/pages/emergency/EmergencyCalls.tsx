@@ -275,6 +275,13 @@ export default function EmergencyCalls() {
     }
   }
 
+  const normalizeCaregiver = (item: any) => ({
+    ...item,
+    id: item.id ?? item.caregiver_id,
+    name: item.name ?? item.caregiver_name,
+    completedOrders: item.completedOrders ?? item.completed_orders ?? item.rating_count ?? 0
+  })
+
   const handleAssign = async (call: EmergencyCall) => {
     setSelectedCall(call)
     setNearbyCaregiversFromApi([])
@@ -282,7 +289,7 @@ export default function EmergencyCalls() {
     try {
       const res: any = await api.emergency.nearbyCaregivers(call.id)
       const list = Array.isArray(res) ? res : (res?.data || [])
-      setNearbyCaregiversFromApi(list)
+      setNearbyCaregiversFromApi(list.map(normalizeCaregiver))
     } catch (error) {
       console.error('获取附近护工失败:', error)
     } finally {
@@ -357,7 +364,7 @@ export default function EmergencyCalls() {
     try {
       const res: any = await api.emergency.nearbyCaregivers(call.id)
       const list = Array.isArray(res) ? res : (res?.data || [])
-      setNearbyCaregiversFromApi(list)
+      setNearbyCaregiversFromApi(list.map(normalizeCaregiver))
     } catch (error) {
       console.error('获取附近护工失败:', error)
     }
